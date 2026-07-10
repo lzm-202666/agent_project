@@ -1,0 +1,10 @@
+streamlit
+langchain
+langchain-community
+langchain-openai
+langgraph
+chromadb
+pymupdf
+python-docx
+openai
+tavily-python
