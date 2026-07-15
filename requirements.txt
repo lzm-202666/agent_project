@@ -8,3 +8,7 @@ pymupdf
 python-docx
 openai
 tavily-python
+python-dotenv
+docx2txt
+zhipuai
+langchain-zhipuai

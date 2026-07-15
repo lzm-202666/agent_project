@@ -1,0 +1,17 @@
+# API Key保护
+.env
+
+# Python虚拟环境
+venv/
+.venv/
+
+# 向量数据库
+vectorstore/
+
+# Python缓存
+__pycache__/
+*.pyc
+
+# 临时文件
+*.tmp
+docs/
