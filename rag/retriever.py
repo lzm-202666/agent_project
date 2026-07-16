@@ -1,4 +1,4 @@
-from langchain_zhipuai import ZhipuAIEmbeddings
+from langchain_community.embeddings import ZhipuAIEmbeddings
 from langchain_community.vectorstores import Chroma
 import os
 
@@ -6,13 +6,17 @@ CHROMA_PATH = "vectorstore"
 
 def build_vectorstore(chunks):
     embeddings = ZhipuAIEmbeddings(
-        api_key=os.getenv("ZHIPU_API_KEY")
+        api_key=os.getenv("ZHIPU_API_KEY"),model="embedding-3"
     )
-    vectorstore = Chroma.from_documents(
-        documents=chunks,
-        embedding=embeddings,
-        persist_directory=CHROMA_PATH
-    )
+    vectorstore = Chroma(persist_directory=CHROMA_PATH, embedding_function=embeddings)
+    batch_size = 30
+    # 按30条一批循环插入
+    for i in range(0, len(chunks), batch_size):
+        batch = chunks[i:i+batch_size]
+        valid_batch = [doc for doc in batch if doc.page_content.strip()]
+        if valid_batch:
+            vectorstore.add_documents(valid_batch)
+    vectorstore.persist()
     print("✅ 向量数据库构建完成")
     return vectorstore
 

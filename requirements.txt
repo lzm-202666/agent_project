@@ -12,3 +12,4 @@ python-dotenv
 docx2txt
 zhipuai
 langchain-zhipuai
+langchain-text-splitters
