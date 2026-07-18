@@ -6,6 +6,7 @@ from rag.retriever import build_vectorstore, retrieve
 import os
 import tempfile
 
+#加载.env文件所有配置
 load_dotenv()
 
 st.set_page_config(page_title="自动驾驶知识问答", layout="wide")
@@ -20,6 +21,7 @@ if uploaded_file:
          suffix=os.path.splitext(uploaded_file.name)[-1]) as f:
         f.write(uploaded_file.read())
         tmp_path = f.name
+        print(f.name)
     
     with st.spinner("正在解析文档..."):
         docs = load_documents(tmp_path)
