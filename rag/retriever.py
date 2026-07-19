@@ -21,11 +21,11 @@ def build_vectorstore(chunks):
 
 def load_vectorstore():
     embeddings = ZhipuAIEmbeddings(
-        api_key=os.getenv("ZHIPU_API_KEY")
+        api_key=ZHIPU_API_KEY,model="embedding-3",
     )
     vectorstore = Chroma(
         persist_directory=CHROMA_PATH,
-        embedding_function=embeddings
+        embedding_function=embeddings,
     )
     return vectorstore
 

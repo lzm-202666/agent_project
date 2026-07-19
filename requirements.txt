@@ -14,3 +14,4 @@ zhipuai
 langchain-zhipuai
 langchain-text-splitters
 langchain-chroma
+langchain-tavily

@@ -58,7 +58,7 @@ def rag_expert(state:AgentState):
 def should_continue(state:AgentState) -> str:
     last_msg = state["messages"][-1]
     if hasattr(last_msg,"tool_calls") and last_msg.tool_calls:
-        return "tools"
+        return "rag_tools"
     return "supervisor"
 
 #本地测试代码，导入时自动跳过
@@ -66,7 +66,6 @@ if __name__ == "__main__":
     res = rag_search.invoke({"query":"这份文档里自动驾驶相关模块分为哪几部分"})
     print("检索结果：",res)
 
-if __name__ == "__main__":
     test_state = {
         "messages":[HumanMessage(content="文档相关问题")],"next_speaker":""
     }
