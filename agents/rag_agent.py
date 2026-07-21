@@ -46,16 +46,16 @@ class AgentState(MessagesState):
 def rag_expert(state:AgentState):
     prompt = """你是知识检索专家。
     工作规则:
-    1.如果还没有检索过,调用rag_search工具检索相关内容
-    2.如果已有检索结果,直接根据结果回答，不要再调用工具
-    3.回答简洁明确,最后一行加上:（任务已完成）
+    1. 如果还没有检索过,调用rag_search工具检索相关内容
+    2. 如果已有检索结果且内容相关，直接根据结果回答，最后一行加上：（任务已完成）
+    3. 如果检索结果与问题完全无关或为空，最后一行加上：（文档无相关内容）
     """
     messages = [SystemMessage(content=prompt)] + state["messages"]
     response = llm.bind_tools(tools).invoke(messages)
     return {"messages":[response]}
 
 #定义专家函数的路由函数
-def should_continue(state:AgentState) -> str:
+def rag_should_continue(state:AgentState) -> str:
     last_msg = state["messages"][-1]
     if hasattr(last_msg,"tool_calls") and last_msg.tool_calls:
         return "rag_tools"
