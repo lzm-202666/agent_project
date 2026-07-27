@@ -1,42 +1,61 @@
-import streamlit as st
-from dotenv import load_dotenv
-from rag.loader import load_documents
-from rag.splitter import split_documents
-from rag.retriever import build_vectorstore, retrieve
+import sys
 import os
-import tempfile
-
-#加载.env文件所有配置
-load_dotenv()
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'agents'))
+import streamlit as st
+from langchain_core.messages import HumanMessage,AIMessage,ToolMessage
+from supervisor import app
 
 st.set_page_config(page_title="自动驾驶知识问答", layout="wide")
 st.title("🚗 自动驾驶技术文档智能问答系统")
 
-# 上传文档
-uploaded_file = st.file_uploader("上传文档", type=["pdf", "docx"])
+#初始化对话历史
+if "history" not in st.session_state:
+    st.session_state.history=[]
 
-if uploaded_file:
-    # 保存临时文件
-    with tempfile.NamedTemporaryFile(delete=False, 
-         suffix=os.path.splitext(uploaded_file.name)[-1]) as f:
-        f.write(uploaded_file.read())
-        tmp_path = f.name
-        print(f.name)
-    
-    with st.spinner("正在解析文档..."):
-        docs = load_documents(tmp_path)
-        chunks = split_documents(docs)
-        vectorstore = build_vectorstore(chunks)
-    st.success(f"✅ 文档上传成功！共切成{len(chunks)}块")
+#展示历史对话
+for msg in st.session_state.history:
+    if isinstance(msg,HumanMessage):
+        with st.chat_message("user"):
+            st.write(msg.content)
+    elif isinstance(msg,AIMessage):
+        with st.chat_message("assistant"):
+            st.write(msg.content)
 
-    # 问答
-    question = st.text_input("请输入你的问题：")
-    if question:
-        with st.spinner("检索中..."):
-            results = retrieve(question, vectorstore)
-        
-        st.subheader("检索结果：")
-        for i, doc in enumerate(results):
-            st.write(f"**片段{i+1}：**")
-            st.write(doc.page_content)
-            st.divider()
+#输入框
+question = st.chat_input("请输入你的问题：")
+if question:
+    with st.chat_message("user"):
+        st.write(question)
+    st.session_state.history.append(HumanMessage(content=question))
+
+#流式输出
+    with st.chat_message("assistant"):
+        placeholder = st.empty()
+        full_answer = ""
+        for chunk in app.stream({"messages":st.session_state.history},stream_mode="updates",):
+            for node_output in chunk.values():
+                if "next_speaker" in node_output:
+                    next_speaker = node_output["next_speaker"]
+                    if next_speaker == "rag_expert":
+                        placeholder.markdown("📂正在读取本地知识库文档...")
+                    elif next_speaker == "search_expert":
+                        placeholder.markdown("🌐正在联网搜索外部信息...")
+                    elif next_speaker == "direct_answer":
+                        placeholder.markdown("💡我直接为你作答...")
+                if "messages" in node_output:
+                    msg_list = node_output["messages"]
+                    if not msg_list:
+                        continue
+                    last_msg = msg_list[-1]
+                    if isinstance(last_msg,ToolMessage):
+                        placeholder.markdown("⌛工具获取资料中...")
+                    if isinstance(last_msg,AIMessage):
+                        if last_msg.tool_calls:
+                            pass
+                        elif last_msg.content.strip():
+                            full_answer = last_msg.content.strip()
+                            placeholder.markdown(full_answer)
+
+#全部执行完毕把回答加入到会话历史
+    if full_answer:
+        st.session_state.history.append(AIMessage(content=full_answer))

@@ -14,7 +14,11 @@ llm = ChatOpenAI(
 
 #定义主控函数
 def supervisor(state: AgentState) -> str:
-    last_msg = state["messages"][-1]
+    msg_list = state["messages"]
+    print("supervisor调试：msg_list =", msg_list)
+    if not msg_list:
+        return {"next_speaker":"END"}
+    last_msg = msg_list[-1]
     #专家已完成任务，路由结束
     if isinstance(last_msg,AIMessage) and "任务已完成" in last_msg.content:
         return {"next_speaker":"END"}

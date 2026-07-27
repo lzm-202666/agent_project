@@ -29,7 +29,12 @@ else:
 def rag_search(query) -> str:
     """从知识库中检索与问题相关的内容"""
     results = retrieve(query,vectorstore)
-    return "\n".join([doc.page_content for doc in results])
+    output = []
+    for doc in results:
+        source = doc.metadata.get("source","未知文件")
+        page = doc.metadata.get("page","?")
+        output.append(f"[来源：{source} 第{page}页]\n{doc.page_content}")
+    return "\n\n".join(output)
 
 #创建工具列表
 tools = [rag_search]
