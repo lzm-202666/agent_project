@@ -29,32 +29,33 @@ if question:
     st.session_state.history.append(HumanMessage(content=question))
 
 #流式输出
+    status_box = st.empty() #专门显示状态提示
     with st.chat_message("assistant"):
-        placeholder = st.empty()
+        answer_box = st.empty() #专门显示最终回答
         full_answer = ""
+
         for chunk in app.stream({"messages":st.session_state.history},stream_mode="updates",):
             for node_output in chunk.values():
                 if "next_speaker" in node_output:
                     next_speaker = node_output["next_speaker"]
                     if next_speaker == "rag_expert":
-                        placeholder.markdown("📂正在读取本地知识库文档...")
+                        status_box.markdown("📂正在读取本地知识库文档...")
                     elif next_speaker == "search_expert":
-                        placeholder.markdown("🌐正在联网搜索外部信息...")
-                    elif next_speaker == "direct_answer":
-                        placeholder.markdown("💡我直接为你作答...")
+                        status_box.markdown("🌐正在联网搜索外部信息...")
                 if "messages" in node_output:
                     msg_list = node_output["messages"]
                     if not msg_list:
                         continue
                     last_msg = msg_list[-1]
                     if isinstance(last_msg,ToolMessage):
-                        placeholder.markdown("⌛工具获取资料中...")
+                        status_box.markdown("⌛工具获取资料中...")
                     if isinstance(last_msg,AIMessage):
                         if last_msg.tool_calls:
                             pass
                         elif last_msg.content.strip():
                             full_answer = last_msg.content.strip()
-                            placeholder.markdown(full_answer)
+                            answer_box.markdown(full_answer)
+        status_box.empty()
 
 #全部执行完毕把回答加入到会话历史
     if full_answer:
